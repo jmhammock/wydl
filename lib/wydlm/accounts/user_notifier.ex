@@ -86,4 +86,27 @@ defmodule Wydlm.Accounts.UserNotifier do
     ==============================
     """)
   end
+
+  @doc """
+  Deliver an invitation to link a family account.
+  """
+  def deliver_family_invite(inviter, invited_email, url) do
+    deliver(invited_email, "You're invited to link accounts", """
+
+    ==============================
+
+    Hi,
+
+    #{inviter.email} invited you to link accounts on Driver Test so you can
+    log and review driving time together.
+
+    Click the link below to accept:
+
+    #{url}
+
+    If you weren't expecting this, you can ignore this email.
+
+    ==============================
+    """)
+  end
 end

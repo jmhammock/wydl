@@ -277,7 +277,7 @@ defmodule WydlmWeb.QuizLive do
         </div>
       </section>
 
-      <.footer_screen />
+      <.disclaimer />
     </div>
     """
   end
@@ -423,7 +423,7 @@ defmodule WydlmWeb.QuizLive do
       </div>
 
       <.review_screen mode={@mode} answers={@answers} questions={@questions} />
-      <.footer_screen />
+      <.disclaimer />
     </div>
     """
   end
@@ -481,26 +481,11 @@ defmodule WydlmWeb.QuizLive do
     """
   end
 
-  defp footer_screen(assigns) do
+  defp disclaimer(assigns) do
     ~H"""
-    <footer class="mt-8 border-t border-base-300 pt-4 text-center">
-      <p class="mb-3 text-xs text-neutral">
-        Study aid — not affiliated with any DMV. Questions drawn from official state driver manuals.
-      </p>
-      <p class="mb-3 text-sm text-neutral">
-        This tool is free to use. If it helped you, consider buying me a coffee.
-      </p>
-      <div class="flex min-h-14 items-center justify-center">
-        <a
-          class="coffee-btn"
-          href="https://www.buymeacoffee.com/jhammock"
-          target="_blank"
-          rel="noopener"
-        >
-          ☕ Buy me a coffee
-        </a>
-      </div>
-    </footer>
+    <p class="mt-8 text-center text-xs text-neutral">
+      Study aid — not affiliated with any DMV. Questions drawn from official state driver manuals.
+    </p>
     """
   end
 

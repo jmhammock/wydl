@@ -52,26 +52,35 @@
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"} />
   </head>
   <body>
-    <ul class="menu menu-horizontal w-full relative z-10 flex items-center gap-4 px-4 sm:px-6 lg:px-8 justify-end">
+    <nav class="relative z-10 flex w-full items-center justify-end gap-1 px-4 sm:px-6 lg:px-8">
+      <.link href={~p"/"} class="btn btn-ghost btn-sm">Test</.link>
+
       <%= if @current_scope do %>
-        <li>
-          {@current_scope.user.email}
-        </li>
-        <li>
-          <.link href={~p"/users/settings"}>Settings</.link>
-        </li>
-        <li>
-          <.link href={~p"/users/log-out"} method="delete">Log out</.link>
-        </li>
+        <.link href={~p"/drive"} class="btn btn-ghost btn-sm">Driving</.link>
+
+        <div class="dropdown dropdown-end">
+          <div
+            tabindex="0"
+            role="button"
+            class="btn btn-ghost btn-circle"
+            aria-label="Account menu"
+          >
+            <.icon name="hero-user-circle" class="size-6" />
+          </div>
+          <ul
+            tabindex="0"
+            class="menu dropdown-content z-50 mt-3 w-52 rounded-box bg-base-100 p-2 shadow"
+          >
+            <li><.link href={~p"/family"}>Family</.link></li>
+            <li><.link href={~p"/users/settings"}>Settings</.link></li>
+            <li><.link href={~p"/users/log-out"} method="delete">Log out</.link></li>
+          </ul>
+        </div>
       <% else %>
-        <li>
-          <.link href={~p"/users/register"}>Register</.link>
-        </li>
-        <li>
-          <.link href={~p"/users/log-in"}>Log in</.link>
-        </li>
+        <.link href={~p"/users/register"} class="btn btn-ghost btn-sm">Register</.link>
+        <.link href={~p"/users/log-in"} class="btn btn-ghost btn-sm">Log in</.link>
       <% end %>
-    </ul>
+    </nav>
     {@inner_content}
   </body>
 </html>

@@ -5,6 +5,8 @@ defmodule WydlmWeb.UserLive.RegistrationTest do
   import Wydlm.AccountsFixtures
   import Wydlm.Fixtures
 
+  alias Wydlm.Family
+
   setup do
     bank_fixture()
     :ok
@@ -16,6 +18,7 @@ defmodule WydlmWeb.UserLive.RegistrationTest do
 
       assert html =~ "Register"
       assert html =~ "Log in"
+      assert html =~ "I am a"
     end
 
     test "redirects if already logged in", %{conn: conn} do
@@ -38,6 +41,20 @@ defmodule WydlmWeb.UserLive.RegistrationTest do
 
       assert result =~ "Register"
       assert result =~ "must have the @ sign and no spaces"
+    end
+
+    test "pre-fills the invited email and role", %{conn: conn} do
+      parent = parent_fixture()
+      teen_email = unique_user_email()
+
+      token =
+        invite_token(fn url_fun -> Family.invite_teen(parent, teen_email, url_fun) end)
+
+      conn = init_test_session(conn, %{"family_invite_token" => token})
+      {:ok, lv, html} = live(conn, ~p"/users/register")
+
+      assert html =~ teen_email
+      assert has_element?(lv, ~s(option[value="teen"][selected]))
     end
   end
 
@@ -84,5 +101,16 @@ defmodule WydlmWeb.UserLive.RegistrationTest do
 
       assert login_html =~ "Log in"
     end
+  end
+
+  defp invite_token(fun) do
+    {:ok, _invite} =
+      fun.(fn token ->
+        send(self(), {:invite_token, token})
+        "https://example.com/#{token}"
+      end)
+
+    assert_receive {:invite_token, token}
+    token
   end
 end
