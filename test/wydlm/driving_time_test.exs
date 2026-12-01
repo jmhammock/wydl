@@ -28,6 +28,16 @@ defmodule Wydlm.DrivingTimeTest do
       assert %{duration_minutes: ["can't be blank"]} = errors_on(changeset)
     end
 
+    test "refuses a future date", %{parent: parent, teen: teen} do
+      {:error, changeset} =
+        DrivingTime.create_manual_session(parent, teen, %{
+          date: ~D[2099-01-01],
+          duration_minutes: 45
+        })
+
+      assert %{date: ["can't be in the future"]} = errors_on(changeset)
+    end
+
     test "refuses when not linked", %{teen: teen} do
       other_parent = parent_fixture()
 

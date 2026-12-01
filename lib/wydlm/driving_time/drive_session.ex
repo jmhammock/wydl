@@ -41,5 +41,20 @@ defmodule Wydlm.DrivingTime.DriveSession do
     |> validate_required([:date, :duration_minutes])
     |> validate_inclusion(:kind, @kinds)
     |> validate_number(:duration_minutes, greater_than: 0)
+    |> validate_not_in_future(:date)
+  end
+
+  defp validate_not_in_future(changeset, field) do
+    validate_change(changeset, field, fn field, date ->
+      if Date.compare(date, local_today()) == :gt do
+        [{field, "can't be in the future"}]
+      else
+        []
+      end
+    end)
+  end
+
+  defp local_today do
+    NaiveDateTime.local_now() |> NaiveDateTime.to_date()
   end
 end

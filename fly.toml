@@ -12,6 +12,7 @@ primary_region = "ord"
   PHX_HOST = "wyodriverlicense.app"
   PORT = "8080"
   DATABASE_PATH = "/data/wydlm.db"
+  TZ = "America/Denver"
 
 [http_service]
   internal_port = 8080

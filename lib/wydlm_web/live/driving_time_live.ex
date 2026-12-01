@@ -28,6 +28,8 @@ defmodule WydlmWeb.DrivingTimeLive do
         |> assign(:active_session, active)
         |> assign(:timer_state, timer_state(active))
         |> assign(:manual_form, new_manual_form())
+        |> assign(:manual_modal_open, false)
+        |> assign(:create_another, false)
 
       {:ok, socket}
     end
@@ -49,26 +51,57 @@ defmodule WydlmWeb.DrivingTimeLive do
     {:noreply, socket}
   end
 
-  def handle_event("log_manual", %{"session" => params}, socket) do
+  def handle_event("log_manual", params, socket) do
+    create_another? = params["create_another"] == "true"
+    session_params = params["session"]
+
     case socket.assigns.selected_teen do
       nil ->
         {:noreply, put_flash(socket, :error, "Select a teen first.")}
 
       teen ->
-        case DrivingTime.create_manual_session(socket.assigns.user, teen, params) do
+        case DrivingTime.create_manual_session(socket.assigns.user, teen, session_params) do
           {:ok, _session} ->
             {:noreply,
              socket
              |> put_flash(:info, "Session logged.")
-             |> assign(:manual_form, new_manual_form())}
+             |> assign(:manual_form, new_manual_form())
+             |> assign(:create_another, create_another?)
+             |> assign(:manual_modal_open, create_another?)}
 
           {:error, %Ecto.Changeset{} = changeset} ->
-            {:noreply, assign(socket, :manual_form, to_form(changeset, as: :session))}
+            {:noreply,
+             socket
+             |> assign(:manual_form, to_form(changeset, as: :session))
+             |> assign(:create_another, create_another?)}
 
           {:error, _} ->
             {:noreply, put_flash(socket, :error, "You must be linked to this teen to log time.")}
         end
     end
+  end
+
+  def handle_event("validate_manual", params, socket) do
+    changeset =
+      %DriveSession{}
+      |> DriveSession.manual_changeset(params["session"] || %{})
+
+    {:noreply,
+     socket
+     |> assign(:manual_form, to_form(changeset, as: :session))
+     |> assign(:create_another, params["create_another"] == "true")}
+  end
+
+  def handle_event("open_manual", _params, socket) do
+    {:noreply,
+     socket
+     |> assign(:manual_form, new_manual_form())
+     |> assign(:create_another, false)
+     |> assign(:manual_modal_open, true)}
+  end
+
+  def handle_event("close_manual", _params, socket) do
+    {:noreply, assign(socket, :manual_modal_open, false)}
   end
 
   def handle_event("start_timer", %{"kind" => kind}, socket) do
@@ -124,7 +157,9 @@ defmodule WydlmWeb.DrivingTimeLive do
           {:ok, finalized} ->
             if finalized.notes not in [nil, ""] do
               Task.start(fn ->
-                FocusQuiz.generate_from_session(finalized, &url(~p"/focus-quiz/#{&1.id}"))
+                FocusQuiz.generate_from_session(finalized, fn attempt ->
+                  WydlmWeb.Endpoint.url() <> "/focus-quiz/#{attempt.id}"
+                end)
               end)
             end
 
@@ -198,12 +233,14 @@ defmodule WydlmWeb.DrivingTimeLive do
           </div>
         </section>
 
-        <.start_panel
-          :if={@selected_teen && !@active_session}
-          selected_teen={@selected_teen}
-          manual_form={@manual_form}
-        />
+        <.start_panel :if={@selected_teen && !@active_session} selected_teen={@selected_teen} />
       </div>
+
+      <.manual_modal
+        :if={@manual_modal_open}
+        manual_form={@manual_form}
+        create_another={@create_another}
+      />
     </Layouts.app>
 
     <script :type={Phoenix.LiveView.ColocatedHook} name=".DrivingTimer">
@@ -313,35 +350,89 @@ defmodule WydlmWeb.DrivingTimeLive do
         </div>
       </section>
 
-      <section class="card card-border bg-base-100">
-        <div class="card-body">
-          <h2 class="card-title text-base">Log a past session</h2>
-          <p class="text-sm text-neutral">Already finished driving? Add it manually.</p>
+      <div class="text-center">
+        <button type="button" class="btn btn-link" phx-click="open_manual" id="open-manual">
+          Log a past session
+        </button>
+      </div>
+    </div>
+    """
+  end
 
-          <.form for={@manual_form} id="manual-form" phx-submit="log_manual">
-            <div class="grid grid-cols-2 gap-3">
-              <.input field={@manual_form[:date]} type="date" label="Date" required />
-              <.input
-                field={@manual_form[:duration_minutes]}
-                type="number"
-                label="Minutes"
-                min="1"
-                required
-              />
-            </div>
-            <.input
-              field={@manual_form[:kind]}
-              type="select"
-              label="Time of day"
-              options={[Day: "day", Night: "night"]}
-            />
-            <.input field={@manual_form[:notes]} type="textarea" label="Note (optional)" />
-            <.button class="btn btn-secondary w-full" phx-disable-with="Saving...">
-              Log session
-            </.button>
-          </.form>
+  defp manual_modal(assigns) do
+    ~H"""
+    <div
+      id="manual-modal"
+      class="modal modal-open"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="manual-modal-title"
+    >
+      <div class="modal-box">
+        <div class="flex items-start justify-between gap-4">
+          <h2 id="manual-modal-title" class="text-lg font-bold">Log a past session</h2>
+          <button
+            type="button"
+            id="close-manual"
+            class="btn btn-ghost btn-circle btn-sm"
+            phx-click="close_manual"
+            aria-label="Close"
+          >
+            <.icon name="hero-x-mark" class="size-5" />
+          </button>
         </div>
-      </section>
+
+        <p class="mt-1 text-sm text-neutral">Already finished driving? Add it manually.</p>
+
+        <.form
+          for={@manual_form}
+          id="manual-form"
+          phx-change="validate_manual"
+          phx-submit="log_manual"
+        >
+          <div class="grid grid-cols-2 gap-3">
+            <.input
+              field={@manual_form[:date]}
+              type="date"
+              label="Date"
+              required
+              max={Date.to_string(local_today())}
+              phx-mounted={JS.focus()}
+            />
+            <.input
+              field={@manual_form[:duration_minutes]}
+              type="number"
+              label="Minutes"
+              min="1"
+              required
+            />
+          </div>
+          <.input
+            field={@manual_form[:kind]}
+            type="select"
+            label="Time of day"
+            options={[Day: "day", Night: "night"]}
+          />
+          <.input field={@manual_form[:notes]} type="textarea" label="Note (optional)" />
+
+          <label class="my-4 flex cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              name="create_another"
+              value="true"
+              checked={@create_another}
+              class="checkbox checkbox-sm"
+            />
+            <span class="text-sm">Create another</span>
+          </label>
+
+          <.button class="btn btn-primary w-full" phx-disable-with="Saving...">
+            Log session
+          </.button>
+        </.form>
+      </div>
+
+      <div class="modal-backdrop cursor-pointer" phx-click="close_manual" aria-hidden="true"></div>
     </div>
     """
   end
@@ -360,6 +451,10 @@ defmodule WydlmWeb.DrivingTimeLive do
     %DriveSession{}
     |> DriveSession.manual_changeset(%{})
     |> to_form(as: :session)
+  end
+
+  defp local_today do
+    NaiveDateTime.local_now() |> NaiveDateTime.to_date()
   end
 
   defp elapsed_minutes(%DriveSession{started_at: s, ended_at: e})

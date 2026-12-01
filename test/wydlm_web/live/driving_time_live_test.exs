@@ -24,7 +24,8 @@ defmodule WydlmWeb.DrivingTimeLiveTest do
 
     refute has_element?(lv, "#teen-picker")
     assert has_element?(lv, "#start-timer-form")
-    assert has_element?(lv, "#manual-form")
+    assert has_element?(lv, "#open-manual")
+    refute has_element?(lv, "#manual-form")
   end
 
   test "a parent with multiple teens picks one", %{conn: conn, parent: parent, teen: teen} do
@@ -60,11 +61,75 @@ defmodule WydlmWeb.DrivingTimeLiveTest do
     conn = log_in_user(conn, parent)
     {:ok, lv, _html} = live(conn, ~p"/drive")
 
+    lv |> element("#open-manual") |> render_click()
+    assert has_element?(lv, "#manual-modal")
+
     lv
     |> form("#manual-form", session: %{date: "2026-11-23", duration_minutes: "45", kind: "day"})
     |> render_submit()
 
     assert DrivingTime.totals(teen) == %{total_minutes: 45, night_minutes: 0}
+    refute has_element?(lv, "#manual-modal")
+  end
+
+  test "creating another session keeps the modal open and shows a notice", %{
+    conn: conn,
+    parent: parent,
+    teen: teen
+  } do
+    conn = log_in_user(conn, parent)
+    {:ok, lv, _html} = live(conn, ~p"/drive")
+
+    lv |> element("#open-manual") |> render_click()
+
+    result =
+      lv
+      |> form("#manual-form",
+        session: %{date: "2026-11-23", duration_minutes: "30", kind: "day"},
+        create_another: "true"
+      )
+      |> render_submit()
+
+    assert result =~ "Session logged."
+    assert has_element?(lv, "#manual-modal")
+    assert has_element?(lv, "#manual-form input[name=create_another][checked]")
+
+    assert DrivingTime.totals(teen) == %{total_minutes: 30, night_minutes: 0}
+  end
+
+  test "tracks the create-another checkbox on change", %{conn: conn, parent: parent} do
+    conn = log_in_user(conn, parent)
+    {:ok, lv, _html} = live(conn, ~p"/drive")
+
+    lv |> element("#open-manual") |> render_click()
+
+    lv
+    |> element("#manual-form")
+    |> render_change(%{"session" => %{"duration_minutes" => "15"}, "create_another" => "true"})
+
+    assert has_element?(lv, "#manual-form input[name=create_another][checked]")
+  end
+
+  test "closes the manual modal", %{conn: conn, parent: parent} do
+    conn = log_in_user(conn, parent)
+    {:ok, lv, _html} = live(conn, ~p"/drive")
+
+    lv |> element("#open-manual") |> render_click()
+    assert has_element?(lv, "#manual-modal")
+
+    lv |> element("#close-manual") |> render_click()
+
+    refute has_element?(lv, "#manual-modal")
+  end
+
+  test "limits the manual date picker to today", %{conn: conn, parent: parent} do
+    conn = log_in_user(conn, parent)
+    {:ok, lv, _html} = live(conn, ~p"/drive")
+
+    lv |> element("#open-manual") |> render_click()
+
+    today = NaiveDateTime.local_now() |> NaiveDateTime.to_date() |> Date.to_string()
+    assert has_element?(lv, ~s(#manual-form input[max="#{today}"]))
   end
 
   test "runs the timer flow through to a saved session", %{conn: conn, parent: parent, teen: teen} do
