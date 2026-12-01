@@ -4,6 +4,7 @@ defmodule Wydlm.Accounts.User do
 
   schema "users" do
     field :email, :string
+    field :role, :string
     field :password, :string, virtual: true, redact: true
     field :hashed_password, :string, redact: true
     field :confirmed_at, :utc_datetime_usec
@@ -11,6 +12,16 @@ defmodule Wydlm.Accounts.User do
 
     timestamps(type: :utc_datetime_usec)
   end
+
+  @roles ~w(parent teen)
+
+  @doc "True when the user is a parent."
+  def parent?(%__MODULE__{role: "parent"}), do: true
+  def parent?(_user), do: false
+
+  @doc "True when the user is a teen."
+  def teen?(%__MODULE__{role: "teen"}), do: true
+  def teen?(_user), do: false
 
   @doc """
   A user changeset for registering or changing the email.
@@ -26,6 +37,19 @@ defmodule Wydlm.Accounts.User do
   def email_changeset(user, attrs, opts \\ []) do
     user
     |> cast(attrs, [:email])
+    |> validate_email(opts)
+  end
+
+  @doc """
+  A user changeset for registering a new account.
+
+  Requires both an email and a role (`"parent"` or `"teen"`).
+  """
+  def registration_changeset(user, attrs, opts \\ []) do
+    user
+    |> cast(attrs, [:email, :role])
+    |> validate_required([:role])
+    |> validate_inclusion(:role, @roles)
     |> validate_email(opts)
   end
 

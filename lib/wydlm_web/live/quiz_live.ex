@@ -1,6 +1,8 @@
 defmodule WydlmWeb.QuizLive do
   use WydlmWeb, :live_view
 
+  import WydlmWeb.QuizComponents
+
   alias Wydlm.Quiz
   alias Wydlm.Quiz.Session
 
@@ -277,7 +279,7 @@ defmodule WydlmWeb.QuizLive do
         </div>
       </section>
 
-      <.footer_screen />
+      <.disclaimer />
     </div>
     """
   end
@@ -342,48 +344,6 @@ defmodule WydlmWeb.QuizLive do
     """
   end
 
-  defp option_button(assigns) do
-    assigns = assign(assigns, :revealed, assigns.chosen != nil)
-
-    ~H"""
-    <button
-      type="button"
-      disabled={@revealed}
-      class={[
-        "flex w-full items-start gap-3 rounded-lg border border-base-300 bg-base-100 px-3 py-3 text-left transition-colors",
-        if(@revealed, do: "cursor-default", else: "hover:border-primary"),
-        option_state_class(@option, @chosen, @revealed)
-      ]}
-      phx-click="choose"
-      phx-value-option-id={@option.id}
-    >
-      <span class="flex-none font-bold text-neutral" aria-hidden="true">{@letter}</span>
-      <span>{@option.text}</span>
-    </button>
-    """
-  end
-
-  defp feedback(assigns) do
-    chosen_option = Enum.find(assigns.question.answer_options, &(&1.id == assigns.chosen))
-    assigns = assign(assigns, :correct, chosen_option.correct)
-
-    ~H"""
-    <div class="mt-5 border-t border-base-300 pt-4">
-      <p class={["mb-2 font-bold", if(@correct, do: "text-success", else: "text-error")]}>
-        {if @correct, do: "Correct.", else: "Not quite."}
-      </p>
-      <p :if={!@correct} class="mb-2">
-        <strong>Correct answer: </strong>
-        {correct_answer(@question)}
-      </p>
-      <p class="mb-4 text-[0.95rem] text-neutral">{@question.explanation}</p>
-      <button type="button" class="btn btn-primary btn-block" phx-click="next">
-        {if @last, do: "See results", else: "Next"}
-      </button>
-    </div>
-    """
-  end
-
   ## Results screen
 
   defp results_screen(assigns) do
@@ -423,7 +383,7 @@ defmodule WydlmWeb.QuizLive do
       </div>
 
       <.review_screen mode={@mode} answers={@answers} questions={@questions} />
-      <.footer_screen />
+      <.disclaimer />
     </div>
     """
   end
@@ -460,47 +420,11 @@ defmodule WydlmWeb.QuizLive do
     """
   end
 
-  defp missed_item(assigns) do
+  defp disclaimer(assigns) do
     ~H"""
-    <details class="card card-border bg-base-100">
-      <summary class="card-body py-3 font-semibold cursor-pointer">
-        {@question.question.prompt}
-      </summary>
-      <div class="card-body pt-0">
-        <p class="text-xs font-semibold uppercase tracking-wider text-neutral">
-          {@question.question.section.title}
-        </p>
-        <p>
-          <strong>Correct answer: </strong>
-          {correct_answer(@question.question)}
-        </p>
-        <p>You chose: {chosen_answer(@question.question, @answer.chosen_option_id)}</p>
-        <p class="text-[0.95rem] text-neutral">{@question.question.explanation}</p>
-      </div>
-    </details>
-    """
-  end
-
-  defp footer_screen(assigns) do
-    ~H"""
-    <footer class="mt-8 border-t border-base-300 pt-4 text-center">
-      <p class="mb-3 text-xs text-neutral">
-        Study aid — not affiliated with any DMV. Questions drawn from official state driver manuals.
-      </p>
-      <p class="mb-3 text-sm text-neutral">
-        This tool is free to use. If it helped you, consider buying me a coffee.
-      </p>
-      <div class="flex min-h-14 items-center justify-center">
-        <a
-          class="coffee-btn"
-          href="https://www.buymeacoffee.com/jhammock"
-          target="_blank"
-          rel="noopener"
-        >
-          ☕ Buy me a coffee
-        </a>
-      </div>
-    </footer>
+    <p class="mt-8 text-center text-xs text-neutral">
+      Study aid — not affiliated with any DMV. Questions drawn from official state driver manuals.
+    </p>
     """
   end
 
@@ -508,29 +432,6 @@ defmodule WydlmWeb.QuizLive do
 
   defp current_question(assigns) do
     Enum.at(assigns.questions, length(assigns.answers))
-  end
-
-  defp option_state_class(option, chosen, revealed) do
-    cond do
-      not revealed -> ""
-      option.correct -> "option-right"
-      option.id == chosen -> "option-wrong"
-      true -> "opacity-50"
-    end
-  end
-
-  defp correct_answer(question) do
-    case Enum.find(question.answer_options, & &1.correct) do
-      nil -> ""
-      option -> option.text
-    end
-  end
-
-  defp chosen_answer(question, chosen_option_id) do
-    case Enum.find(question.answer_options, &(&1.id == chosen_option_id)) do
-      nil -> ""
-      option -> option.text
-    end
   end
 
   defp length_label(total, length) do
@@ -546,8 +447,6 @@ defmodule WydlmWeb.QuizLive do
       )
     ]
   end
-
-  defp letter(position), do: Enum.at(~w(A B C D E F), position, "?")
 
   defp mode_noun(:practice), do: "practice session"
   defp mode_noun(:test), do: "test"

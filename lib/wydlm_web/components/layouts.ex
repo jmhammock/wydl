@@ -34,9 +34,25 @@ defmodule WydlmWeb.Layouts do
       </p>
     </header>
 
-    <main class="mx-auto w-full max-w-[34rem] px-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+    <main class="mx-auto w-full max-w-[34rem] px-4 pb-6">
       {render_slot(@inner_block)}
     </main>
+
+    <footer class="mx-auto w-full max-w-[34rem] px-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      <div class="border-t border-base-300 pt-6 text-center">
+        <p class="mb-3 text-sm text-neutral">
+          This tool is free to use. If it helped you, consider buying me a coffee.
+        </p>
+        <a
+          class="coffee-btn"
+          href="https://www.buymeacoffee.com/jhammock"
+          target="_blank"
+          rel="noopener"
+        >
+          ☕ Buy me a coffee
+        </a>
+      </div>
+    </footer>
 
     <div id="posthog" phx-hook="PostHog" class="hidden"></div>
 

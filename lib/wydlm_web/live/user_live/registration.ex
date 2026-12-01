@@ -3,6 +3,8 @@ defmodule WydlmWeb.UserLive.Registration do
 
   alias Wydlm.Accounts
   alias Wydlm.Accounts.User
+  alias Wydlm.Family
+  alias Wydlm.Family.FamilyInvite
 
   @impl true
   def render(assigns) do
@@ -33,6 +35,15 @@ defmodule WydlmWeb.UserLive.Registration do
             phx-mounted={JS.focus()}
           />
 
+          <.input
+            field={@form[:role]}
+            type="select"
+            label="I am a"
+            options={[Parent: "parent", Teen: "teen"]}
+            prompt="Select a role"
+            required
+          />
+
           <.button phx-disable-with="Creating account..." class="btn btn-primary w-full">
             Create an account
           </.button>
@@ -48,8 +59,25 @@ defmodule WydlmWeb.UserLive.Registration do
     {:ok, redirect(socket, to: WydlmWeb.UserAuth.signed_in_path(socket))}
   end
 
-  def mount(_params, _session, socket) do
-    changeset = Accounts.change_user_email(%User{}, %{}, validate_unique: false)
+  def mount(_params, session, socket) do
+    changeset =
+      case session["family_invite_token"] do
+        nil ->
+          Accounts.change_user_registration(%User{}, %{}, validate_unique: false)
+
+        token ->
+          case Family.get_invite_by_token(token) do
+            %FamilyInvite{invited_email: email, invitee_role: role} ->
+              Accounts.change_user_registration(
+                %User{},
+                %{email: email, role: role},
+                validate_unique: false
+              )
+
+            nil ->
+              Accounts.change_user_registration(%User{}, %{}, validate_unique: false)
+          end
+      end
 
     {:ok, assign_form(socket, changeset), temporary_assigns: [form: nil]}
   end
@@ -78,7 +106,7 @@ defmodule WydlmWeb.UserLive.Registration do
   end
 
   def handle_event("validate", %{"user" => user_params}, socket) do
-    changeset = Accounts.change_user_email(%User{}, user_params, validate_unique: false)
+    changeset = Accounts.change_user_registration(%User{}, user_params, validate_unique: false)
     {:noreply, assign_form(socket, Map.put(changeset, :action, :validate))}
   end
 

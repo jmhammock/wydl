@@ -14,7 +14,8 @@ defmodule Wydlm.AccountsFixtures do
 
   def valid_user_attributes(attrs \\ %{}) do
     Enum.into(attrs, %{
-      email: unique_user_email()
+      email: unique_user_email(),
+      role: "teen"
     })
   end
 
@@ -25,6 +26,18 @@ defmodule Wydlm.AccountsFixtures do
       |> Accounts.register_user()
 
     user
+  end
+
+  def parent_fixture(attrs \\ %{}) do
+    user_fixture(Enum.into(attrs, %{role: "parent"}))
+  end
+
+  def teen_fixture(attrs \\ %{}) do
+    user_fixture(Enum.into(attrs, %{role: "teen"}))
+  end
+
+  def family_link_fixture(parent, teen) do
+    Wydlm.Repo.insert!(%Wydlm.Family.FamilyLink{parent_id: parent.id, teen_id: teen.id})
   end
 
   def user_fixture(attrs \\ %{}) do

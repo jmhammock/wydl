@@ -23,6 +23,11 @@ defmodule WydlmWeb.Router do
 
     live "/", QuizLive, :index
     get "/health", PageController, :health
+
+    # Invite links may be opened by people who don't have an account yet, so
+    # this route must be public. The controller redirects to log in or
+    # register when there's no signed-in user.
+    get "/family/invites/:token", FamilyInviteController, :accept
   end
 
   # Enable LiveDashboard in development
@@ -33,6 +38,7 @@ defmodule WydlmWeb.Router do
       pipe_through :browser
 
       live_dashboard "/dashboard", metrics: WydlmWeb.Telemetry
+      forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
   end
 
@@ -45,6 +51,10 @@ defmodule WydlmWeb.Router do
       on_mount: [{WydlmWeb.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
+      live "/family", FamilyLive, :index
+      live "/drive", DrivingTimeLive, :index
+      live "/drive/log", DrivingLogLive, :index
+      live "/focus-quiz/:id", FocusQuizLive, :show
     end
 
     post "/users/update-password", UserSessionController, :update_password

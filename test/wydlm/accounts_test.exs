@@ -49,10 +49,16 @@ defmodule Wydlm.AccountsTest do
   end
 
   describe "register_user/1" do
-    test "requires email to be set" do
+    test "requires email and role to be set" do
       {:error, changeset} = Accounts.register_user(%{})
 
-      assert %{email: ["can't be blank"]} = errors_on(changeset)
+      assert %{email: ["can't be blank"], role: ["can't be blank"]} = errors_on(changeset)
+    end
+
+    test "validates role" do
+      {:error, changeset} = Accounts.register_user(%{email: unique_user_email(), role: "other"})
+
+      assert %{role: ["is invalid"]} = errors_on(changeset)
     end
 
     test "validates email when given" do
@@ -92,8 +98,8 @@ defmodule Wydlm.AccountsTest do
       now = DateTime.utc_now()
 
       assert Accounts.sudo_mode?(%User{authenticated_at: DateTime.utc_now()})
-      assert Accounts.sudo_mode?(%User{authenticated_at: DateTime.add(now, -19, :minute)})
-      refute Accounts.sudo_mode?(%User{authenticated_at: DateTime.add(now, -21, :minute)})
+      assert Accounts.sudo_mode?(%User{authenticated_at: DateTime.add(now, -59, :minute)})
+      refute Accounts.sudo_mode?(%User{authenticated_at: DateTime.add(now, -61, :minute)})
 
       # minute override
       refute Accounts.sudo_mode?(

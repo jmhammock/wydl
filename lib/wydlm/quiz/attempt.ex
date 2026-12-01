@@ -15,6 +15,8 @@ defmodule Wydlm.Quiz.Attempt do
     field :finished_at, :utc_datetime_usec
 
     belongs_to :bank, Wydlm.Quiz.Bank
+    belongs_to :user, Wydlm.Accounts.User
+    belongs_to :drive_session, Wydlm.DrivingTime.DriveSession
     has_many :attempt_questions, Wydlm.Quiz.AttemptQuestion
 
     timestamps(type: :utc_datetime_usec)
