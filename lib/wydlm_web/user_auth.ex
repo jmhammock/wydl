@@ -7,7 +7,6 @@ defmodule WydlmWeb.UserAuth do
   alias Wydlm.Accounts
   alias Wydlm.Accounts.Scope
   alias Wydlm.Accounts.User
-  alias Wydlm.FocusQuiz
 
   # Make the remember me cookie valid for 14 days. This should match
   # the session validity setting in UserToken.
@@ -73,12 +72,10 @@ defmodule WydlmWeb.UserAuth do
       conn
       |> assign(:current_scope, Scope.for_user(user))
       |> maybe_reissue_user_session_token(user, token_inserted_at)
-      |> assign(:pending_focus_quiz, pending_focus_quiz(user))
     else
       nil ->
         conn
         |> assign(:current_scope, Scope.for_user(nil))
-        |> assign(:pending_focus_quiz, nil)
     end
   end
 
@@ -253,30 +250,15 @@ defmodule WydlmWeb.UserAuth do
   end
 
   defp mount_current_scope(socket, session) do
-    socket =
-      Phoenix.Component.assign_new(socket, :current_scope, fn ->
-        {user, _} =
-          if user_token = session["user_token"] do
-            Accounts.get_user_by_session_token(user_token)
-          end || {nil, nil}
+    Phoenix.Component.assign_new(socket, :current_scope, fn ->
+      {user, _} =
+        if user_token = session["user_token"] do
+          Accounts.get_user_by_session_token(user_token)
+        end || {nil, nil}
 
-        Scope.for_user(user)
-      end)
-
-    Phoenix.Component.assign_new(socket, :pending_focus_quiz, fn ->
-      case socket.assigns.current_scope do
-        %Scope{user: user} when not is_nil(user) -> pending_focus_quiz(user)
-        _ -> nil
-      end
+      Scope.for_user(user)
     end)
   end
-
-  # Only teens receive focus quizzes; avoid the query for parents.
-  defp pending_focus_quiz(%User{} = user) do
-    if User.teen?(user), do: FocusQuiz.pending_attempt(user.id)
-  end
-
-  defp pending_focus_quiz(_user), do: nil
 
   @doc """
   Returns the path a newly signed-in user should land on, based on their role.

@@ -66,14 +66,6 @@
       <%= if @current_scope do %>
         <.link href={~p"/drive"} class="btn btn-ghost btn-sm">Driving</.link>
 
-        <.link
-          :if={@pending_focus_quiz}
-          href={~p"/focus-quiz/#{@pending_focus_quiz.id}"}
-          class="btn btn-ghost btn-sm"
-        >
-          Focus quiz <span class="badge badge-primary badge-sm">1</span>
-        </.link>
-
         <div class="dropdown dropdown-end">
           <div
             tabindex="0"

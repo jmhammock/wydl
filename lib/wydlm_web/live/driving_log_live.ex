@@ -6,7 +6,6 @@ defmodule WydlmWeb.DrivingLogLive do
   alias Wydlm.Accounts.User
   alias Wydlm.DrivingTime
   alias Wydlm.Family
-  alias Wydlm.FocusQuiz
 
   @impl true
   def mount(params, _session, socket) do
@@ -88,13 +87,6 @@ defmodule WydlmWeb.DrivingLogLive do
           </div>
         <% end %>
 
-        <div :if={@role == :parent && @unresolved_focus_quiz} class="alert alert-info">
-          <.icon name="hero-information-circle" class="size-6 shrink-0" />
-          <span class="text-sm">
-            Your teen still needs to pass their focus quiz before their next drive.
-          </span>
-        </div>
-
         <.progress :if={@totals} totals={@totals} />
         <.sessions sessions={@sessions} />
       </div>
@@ -114,13 +106,11 @@ defmodule WydlmWeb.DrivingLogLive do
         socket
         |> assign(:totals, nil)
         |> assign(:sessions, [])
-        |> assign(:unresolved_focus_quiz, nil)
 
       teen ->
         socket
         |> assign(:totals, DrivingTime.totals(teen))
         |> assign(:sessions, DrivingTime.list_sessions(teen))
-        |> assign(:unresolved_focus_quiz, FocusQuiz.unresolved_attempt(teen.id))
     end
   end
 end
