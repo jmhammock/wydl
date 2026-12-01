@@ -54,6 +54,7 @@ defmodule WydlmWeb.Router do
       live "/family", FamilyLive, :index
       live "/drive", DrivingTimeLive, :index
       live "/drive/log", DrivingLogLive, :index
+      live "/focus-quiz/:id", FocusQuizLive, :show
     end
 
     post "/users/update-password", UserSessionController, :update_password

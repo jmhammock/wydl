@@ -113,6 +113,27 @@ defmodule Wydlm.Quiz.SessionTest do
     end
   end
 
+  describe "a focus quiz" do
+    test "is ten questions" do
+      assert Session.focus_question_count() == 10
+      assert Session.session_length(:focus, 0) == 10
+    end
+
+    test "never fails early" do
+      refute Session.failed?(:focus, wrongs(10))
+    end
+
+    test "passes at eight correct" do
+      assert Session.passed?(:focus, rights(8) ++ wrongs(2))
+      refute Session.passed?(:focus, rights(7) ++ wrongs(3))
+    end
+
+    test "is finished once all ten are answered" do
+      assert Session.finished?(:focus, questions(10), rights(8) ++ wrongs(2))
+      refute Session.finished?(:focus, questions(10), rights(8) ++ wrongs(1))
+    end
+  end
+
   defp rights(n), do: List.duplicate(%{correct: true}, n)
   defp wrongs(n), do: List.duplicate(%{correct: false}, n)
   defp questions(n), do: Enum.map(1..n, &%{id: &1})

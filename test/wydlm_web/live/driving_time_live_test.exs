@@ -3,10 +3,12 @@ defmodule WydlmWeb.DrivingTimeLiveTest do
 
   import Phoenix.LiveViewTest
   import Wydlm.AccountsFixtures
+  import Wydlm.Fixtures
 
   alias Wydlm.DrivingTime
 
   setup do
+    bank_with_questions(12)
     parent = parent_fixture()
     teen = teen_fixture()
     family_link_fixture(parent, teen)

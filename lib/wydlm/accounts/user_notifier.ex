@@ -3,6 +3,7 @@ defmodule Wydlm.Accounts.UserNotifier do
 
   alias Wydlm.Mailer
   alias Wydlm.Accounts.User
+  alias Wydlm.Quiz.Session
 
   # The verified sender address, configurable via the :mailer_from env.
   defp mailer_from do
@@ -101,6 +102,29 @@ defmodule Wydlm.Accounts.UserNotifier do
     log and review driving time together.
 
     Click the link below to accept:
+
+    #{url}
+
+    If you weren't expecting this, you can ignore this email.
+
+    ==============================
+    """)
+  end
+
+  @doc """
+  Deliver a notification that a focus quiz is ready to take.
+  """
+  def deliver_focus_quiz_available(teen, url) do
+    deliver(teen.email, "Your focus quiz is ready", """
+
+    ==============================
+
+    Hi,
+
+    Your parent reviewed your latest drive and put together a focused practice
+    quiz for you. Answer #{Session.focus_question_count()} questions about the
+    areas to work on and get at least #{Session.focus_pass_mark()} right to
+    complete it.
 
     #{url}
 

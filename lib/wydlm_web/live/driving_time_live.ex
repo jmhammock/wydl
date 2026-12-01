@@ -7,6 +7,7 @@ defmodule WydlmWeb.DrivingTimeLive do
   alias Wydlm.DrivingTime
   alias Wydlm.DrivingTime.DriveSession
   alias Wydlm.Family
+  alias Wydlm.FocusQuiz
 
   @impl true
   def mount(_params, _session, socket) do
@@ -121,6 +122,12 @@ defmodule WydlmWeb.DrivingTimeLive do
       session ->
         case DrivingTime.finalize(session, notes) do
           {:ok, finalized} ->
+            if finalized.notes not in [nil, ""] do
+              Task.start(fn ->
+                FocusQuiz.generate_from_session(finalized, &url(~p"/focus-quiz/#{&1.id}"))
+              end)
+            end
+
             {:noreply,
              socket
              |> put_flash(:info, "Session saved.")
