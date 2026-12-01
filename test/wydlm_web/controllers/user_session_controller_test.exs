@@ -30,6 +30,18 @@ defmodule WydlmWeb.UserSessionControllerTest do
       assert response =~ ~p"/users/log-out"
     end
 
+    test "redirects a parent to the driving page", %{conn: conn} do
+      parent = parent_fixture() |> set_password()
+
+      conn =
+        post(conn, ~p"/users/log-in", %{
+          "user" => %{"email" => parent.email, "password" => valid_user_password()}
+        })
+
+      assert get_session(conn, :user_token)
+      assert redirected_to(conn) == ~p"/drive"
+    end
+
     test "logs the user in with remember me", %{conn: conn, user: user} do
       user = set_password(user)
 

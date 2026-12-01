@@ -85,13 +85,9 @@ defmodule WydlmWeb.UserAuthTest do
       assert max_age == @remember_me_cookie_max_age
     end
 
-    test "redirects to settings when user is already logged in", %{conn: conn, user: user} do
-      conn =
-        conn
-        |> assign(:current_scope, Scope.for_user(user))
-        |> UserAuth.log_in_user(user)
-
-      assert redirected_to(conn) == ~p"/users/settings"
+    test "redirects a parent to the driving page", %{conn: conn} do
+      conn = UserAuth.log_in_user(conn, parent_fixture())
+      assert redirected_to(conn) == ~p"/drive"
     end
 
     test "writes a cookie if remember_me was set in previous session", %{conn: conn, user: user} do

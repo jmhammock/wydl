@@ -40,7 +40,7 @@ defmodule WydlmWeb.UserAuth do
     conn
     |> create_or_extend_session(user, params)
     |> delete_session(:user_return_to)
-    |> redirect(to: user_return_to || signed_in_path(conn))
+    |> redirect(to: user_return_to || signed_in_path(user))
   end
 
   @doc """
@@ -278,13 +278,15 @@ defmodule WydlmWeb.UserAuth do
 
   defp pending_focus_quiz(_user), do: nil
 
-  @doc "Returns the path to redirect to after log in."
-  # the user was already logged in, redirect to settings
-  def signed_in_path(%Plug.Conn{assigns: %{current_scope: %Scope{user: %Accounts.User{}}}}) do
-    ~p"/users/settings"
-  end
+  @doc """
+  Returns the path a newly signed-in user should land on, based on their role.
 
-  def signed_in_path(_), do: ~p"/"
+  Parents land on the driving page where they log their teen's practice time;
+  teens land on the practice test.
+  """
+  def signed_in_path(%User{} = user) do
+    if User.teen?(user), do: ~p"/", else: ~p"/drive"
+  end
 
   @doc """
   Plug for routes that require the user to be authenticated.
